@@ -170,3 +170,12 @@ cases are skipped on Windows. See [SUBMISSION.md](SUBMISSION.md) for the actual
 verification performed, prioritization, AI corrections, and remaining limitations.
 
 The assessment's original submission instructions remain in [SECURITY.md](SECURITY.md).
+
+### Machine-readable compatibility
+
+Validate JSON output against [review-v1.json](schema/review-v1.json) using
+JSON Schema draft 7. Check `schemaVersion` before consuming a report. A
+change to the closed object shapes or status vocabulary requires a new
+version. Run `npm test -- test/contract.test.ts` for the Git fixture covering
+a spaced rename, binary modification and 1.6 MB staged file on Node 20, 22
+and 24. Reports describe paths and statuses, without embedding file contents.

@@ -1,0 +1,117 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "repositoryPath": {
+      "type": "string"
+    },
+    "baseRef": {
+      "type": "string"
+    },
+    "baseCommit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "added",
+              "modified",
+              "deleted",
+              "untracked",
+              "renamed",
+              "copied",
+              "type-changed",
+              "unmerged"
+            ]
+          },
+          "previousPath": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status"
+        ]
+      }
+    },
+    "validationResults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "timed-out",
+              "output-limit",
+              "error"
+            ]
+          },
+          "output": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "signal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "command",
+          "status",
+          "output",
+          "exitCode",
+          "signal",
+          "truncated",
+          "durationMs"
+        ]
+      }
+    },
+    "success": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "repositoryPath",
+    "baseRef",
+    "baseCommit",
+    "changedFiles",
+    "validationResults",
+    "success"
+  ],
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
