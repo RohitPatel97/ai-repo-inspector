@@ -40,6 +40,12 @@ describe("review orchestration", () => {
     expect(result.validationResults[0].exitCode).toBe(7);
   });
 
+  it("refuses working-tree commands before trying to inspect the index", async () => {
+    await expect(inspectReview({
+      repositoryPath: "not-a-repo", scope: "staged", validationCommands: ["echo never"],
+    })).rejects.toThrow("cannot validate the staged snapshot");
+  });
+
   it.each([
     { repositoryPath: "" },
     { repositoryPath: "x", format: "xml" },

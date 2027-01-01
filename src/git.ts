@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
-import type { ChangedFile } from "./types.js";
+import type { ChangedFile, ReviewScope } from "./types.js";
 
 const MAX_GIT_OUTPUT_BYTES = 4 * 1024 * 1024;
 const GIT_TIMEOUT_MS = 10_000;
@@ -106,8 +106,8 @@ export type RepositoryInspection = {
   changedFiles: ChangedFile[];
 };
 
-/** Compare tracked index/worktree state directly to a commit, plus untracked files. */
-export function inspectRepository(repositoryPath: string, baseRef?: string): RepositoryInspection {
+/** Compare a baseline with the index alone or the full working tree. */
+export function inspectRepository(repositoryPath: string, baseRef?: string, scope: ReviewScope = "worktree"): RepositoryInspection {
   let root: string;
   try {
     const requestedPath = realpathSync(repositoryPath);
@@ -151,10 +151,10 @@ export function inspectRepository(repositoryPath: string, baseRef?: string): Rep
     // Asking Git for the hash also supports SHA-256 repositories.
     const baseline = baseCommit ?? withoutFinalNewline(git(root, ["hash-object", "-t", "tree", "--stdin"]));
     const files = parseChangedFiles(git(root, [
-      "diff", "--name-status", "-z", "--no-color", "--no-ext-diff", "--no-textconv",
+      "diff", ...(scope === "staged" ? ["--cached"] : []), "--name-status", "-z", "--no-color", "--no-ext-diff", "--no-textconv",
       "--find-renames=50%", "-l2000", "--ignore-submodules=none", baseline, "--",
     ]));
-    const untracked = nulFields(git(root, ["ls-files", "--others", "--exclude-standard", "-z", "--"]));
+    const untracked = scope === "staged" ? [] : nulFields(git(root, ["ls-files", "--others", "--exclude-standard", "-z", "--"]));
     if (files.length + untracked.length > MAX_CHANGED_FILES) {
       throw new Error(`Review exceeds the ${MAX_CHANGED_FILES} changed-file limit.`);
     }

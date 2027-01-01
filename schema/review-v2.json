@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "repositoryPath": {
+      "type": "string"
+    },
+    "baseRef": {
+      "type": "string"
+    },
+    "baseCommit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "added",
+              "modified",
+              "deleted",
+              "renamed",
+              "copied",
+              "type-changed"
+            ]
+          },
+          "previousPath": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status"
+        ]
+      }
+    },
+    "validationResults": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "success": {
+      "const": true
+    },
+    "scope": {
+      "const": "staged"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "scope",
+    "repositoryPath",
+    "baseRef",
+    "baseCommit",
+    "changedFiles",
+    "validationResults",
+    "success"
+  ],
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

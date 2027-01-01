@@ -35,3 +35,33 @@ it("validates real Git changes against the published v1 consumer contract", asyn
     expect(valid({...report,changedFiles:[{path:"x",status:"unknown"}]})).toBe(false);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+it("reports staged changes on an unborn branch and keeps the worktree contract independent", async () => {
+  const validator = (version: number) => new Ajv().compile(JSON.parse(
+    readFileSync(new URL(`../schema/review-v${version}.json`, import.meta.url), "utf8"),
+  ));
+  const validV1 = validator(1);
+  const validV2 = validator(2);
+  const root = mkdtempSync(join(tmpdir(), "index fixture "));
+  try {
+    execFileSync("git", ["init", "-q", root]);
+    writeFileSync(join(root, "local.txt"), "private draft");
+    const request = { repositoryPath: root, format: "json" } as const;
+    const staged = async () => JSON.parse(await reviewRepository({ ...request, scope: "staged" }));
+    expect((await staged()).changedFiles).toEqual([]);
+    writeFileSync(join(root, "new file.txt"), "staged");
+    execFileSync("git", ["-C", root, "add", "new file.txt"]);
+    const report = await staged();
+    expect(validV2(report), JSON.stringify(validV2.errors)).toBe(true);
+    expect(report.baseCommit).toBeNull();
+    expect(report.changedFiles).toEqual([{ path: "new file.txt", status: "added" }]);
+    expect(validV1(report)).toBe(false);
+    expect(validV2({ ...report, changedFiles: [{ path: "draft", status: "untracked" }] })).toBe(false);
+    const worktree = JSON.parse(await reviewRepository({ ...request, scope: "worktree" }));
+    expect(validV1(worktree)).toBe(true);
+    expect(worktree.changedFiles).toHaveLength(2);
+    expect(validV2(worktree)).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

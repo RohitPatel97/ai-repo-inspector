@@ -6,6 +6,7 @@ import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectReview } from "./core.js";
 import { renderReport } from "./report.js";
+import type { ReviewScope } from "./types.js";
 
 const HELP = `Usage: inspector review --repo <path> [options]
 
@@ -14,6 +15,7 @@ Inspect a local Git repository. Only explicitly supplied validation commands run
 Options:
   --repo <path>          Repository to inspect (required; paths may contain spaces)
   --base-ref <ref>       Compare tracked changes against this revision (default: HEAD)
+  --scope <scope>        worktree (default) or staged (index only, no --validate)
   --format <format>      markdown (default) or json
   --validate <command>  Run a trusted shell command in the repository; repeat up to 10 times
   --timeout-ms <ms>     Timeout per command, integer from 1 to 300000
@@ -30,6 +32,7 @@ type ReviewArgs = {
   command: "review";
   repositoryPath: string;
   baseRef?: string;
+  scope?: ReviewScope;
   format: "markdown" | "json";
   validations: string[];
   timeoutMs?: number;
@@ -47,7 +50,7 @@ export function parseArgs(argv: string[]): Args {
 
   const values = new Map<string, string>();
   const validations: string[] = [];
-  const options = new Set(["--repo", "--base-ref", "--format", "--validate", "--timeout-ms", "--output"]);
+  const options = new Set(["--repo", "--base-ref", "--scope", "--format", "--validate", "--timeout-ms", "--output"]);
   for (let index = 1; index < argv.length; index += 2) {
     const option = argv[index];
     if (!options.has(option)) throw new Error(`Unknown option: ${option}. Use --help for usage.`);
@@ -67,6 +70,10 @@ export function parseArgs(argv: string[]): Args {
 
   const repositoryPath = values.get("--repo");
   if (!repositoryPath) throw new Error("Missing required --repo <path>. Use --help for usage.");
+  const scope = values.get("--scope");
+  if (scope !== undefined && scope !== "worktree" && scope !== "staged") {
+    throw new Error("--scope must be worktree or staged.");
+  }
   const format = values.get("--format") ?? "markdown";
   if (format !== "markdown" && format !== "json") throw new Error("--format must be markdown or json.");
 
@@ -83,6 +90,7 @@ export function parseArgs(argv: string[]): Args {
     command: "review",
     repositoryPath,
     baseRef: values.get("--base-ref"),
+    scope,
     format,
     validations,
     timeoutMs,
@@ -108,11 +116,12 @@ async function checkOutputTarget(path: string): Promise<void> {
   // Bound reads of a user-selected existing file. Generated reports are capped well below this size.
   if (stat.size > 16 * 1024 * 1024) throw new Error(`Refusing to overwrite a file larger than 16 MiB: ${path}`);
   const content = await readFile(path, "utf8");
-  if (content.startsWith("<!-- repository-inspector report v1 -->\n")) return;
+  if (/^<!-- repository-inspector report v[12] -->\r?\n/.test(content)) return;
   try {
     const data: unknown = JSON.parse(content);
     if (typeof data === "object" && data !== null &&
-        "schemaVersion" in data && data.schemaVersion === 1 &&
+        "schemaVersion" in data && (data.schemaVersion === 1 ||
+          (data.schemaVersion === 2 && "scope" in data && data.scope === "staged")) &&
         "repositoryPath" in data && typeof data.repositoryPath === "string" &&
         "changedFiles" in data && Array.isArray(data.changedFiles) &&
         "validationResults" in data && Array.isArray(data.validationResults) &&
@@ -175,6 +184,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     const result = await inspectReview({
       repositoryPath: args.repositoryPath,
       baseRef: args.baseRef,
+      scope: args.scope,
       validationCommands: args.validations,
       format: args.format,
       timeoutMs: args.timeoutMs,

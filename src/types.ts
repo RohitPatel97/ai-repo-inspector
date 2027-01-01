@@ -14,7 +14,10 @@ export type ValidationResult = {
   durationMs: number;
 };
 
+export type ReviewScope = "worktree" | "staged";
+
 export type ReviewRequest = {
+  scope?: ReviewScope;
   repositoryPath: string;
   baseRef?: string;
   validationCommands?: string[];
@@ -22,8 +25,10 @@ export type ReviewRequest = {
   timeoutMs?: number;
 };
 
-export type ReviewResult = {
-  schemaVersion: 1;
+export type ReviewResult = (
+  | { schemaVersion: 1 }
+  | { schemaVersion: 2; scope: "staged" }
+) & {
   repositoryPath: string;
   baseRef: string;
   baseCommit: string | null;

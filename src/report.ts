@@ -17,10 +17,11 @@ function safeOutput(value: string): string {
 
 export function markdownReport(input: ReviewResult): string {
   const lines = [
-    "<!-- repository-inspector report v1 -->",
+    `<!-- repository-inspector report v${input.schemaVersion} -->`,
     "# Repository review report",
     "",
     `Repository: ${safeText(input.repositoryPath)}`,
+    ...(input.schemaVersion === 2 ? ["Scope: staged changes only (Git index)"] : []),
     `Baseline: ${safeText(input.baseRef)} (${input.baseCommit ?? "unborn HEAD; empty tree"})`,
     "",
     input.validationResults.length === 0

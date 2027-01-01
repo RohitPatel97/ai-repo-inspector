@@ -47,6 +47,8 @@ describe("CLI arguments", () => {
   it.each([
     [], ["unknown"], ["review"], ["review", "--repo"],
     ["review", "--repo", "--format", "json"],
+    ["review", "--repo", "x", "--scope", "index"],
+    ["review", "--repo", "x", "--scope", "staged", "--scope", "worktree"],
     ["review", "--repo", "x", "--format", "yaml"],
     ["review", "--repo", "x", "--unknown", "value"],
     ["review", "--repo", "x", "--repo", "y"],
@@ -66,6 +68,29 @@ describe("CLI arguments", () => {
 });
 
 describe("CLI integration", () => {
+  it("keeps an index edit even when the working copy undoes it, and reuses v2 reports", () => {
+    const { cwd, repositoryPath } = fixture();
+    execFileSync("git", ["-C", repositoryPath, "add", "tracked.txt"]);
+    writeFileSync(join(repositoryPath, "tracked.txt"), "first\n");
+    writeFileSync(join(repositoryPath, "local.txt"), "untracked\n");
+    const args = ["review", "--repo", repositoryPath, "--scope", "staged", "--output", "review"];
+    for (const format of ["json", "markdown", "json"]) {
+      const result = cli([...args, "--format", format], cwd);
+      expect(result.status, result.stderr).toBe(0);
+      const text = readFileSync(join(cwd, "review"), "utf8");
+      expect(text).not.toContain("local.txt");
+      if (format === "markdown") {
+        expect(text).toContain("Scope: staged changes only");
+        expect(text).toContain("tracked.txt (modified)");
+      } else {
+        expect(JSON.parse(text)).toMatchObject({
+          schemaVersion: 2, scope: "staged",
+          changedFiles: [{ path: "tracked.txt", status: "modified" }],
+        });
+      }
+    }
+  }, 15000);
+
   it("emits parseable JSON on stdout for repository paths with spaces", () => {
     const { cwd, repositoryPath } = fixture();
     const result = cli(["review", "--repo", repositoryPath, "--format", "json", "--output", "-"], cwd);
