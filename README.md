@@ -26,6 +26,8 @@ node dist/src/cli.js review --repo . --format json --output -
 If you stage an edit and then restore the original text in your editor, the
 staged report still shows the change. The default report sees the original text.
 Staged mode rejects `--validate` because shell commands run against files on disk.
+It reads the repository's own index and ignores `GIT_INDEX_FILE`. A hook that
+uses a temporary index for a partial commit may see a different set of paths.
 
 Both modes default to `HEAD`, or the empty tree before the first commit.
 `--base-ref` compares directly with a locally available commit. Fetch remote refs
@@ -70,8 +72,7 @@ unborn HEAD), `changedFiles`, `validationResults`, and `success`. Staged JSON us
 `schemaVersion: 2`, adds `scope: "staged"` and always has an empty
 `validationResults` array. Check the version before consuming a report.
 
-Each validation
-contains `command`, `status`, `output`, `exitCode`, `signal`, `truncated`, and
+Each validation contains `command`, `status`, `output`, `exitCode`, `signal`, `truncated`, and
 `durationMs`. Status is `passed`, `failed`, `timed-out`, `output-limit`, or `error`.
 An absent process exit is null. stdout/stderr are decoded independently as UTF-8,
 then merged as text becomes available; ordering across streams is not guaranteed.

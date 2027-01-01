@@ -49,6 +49,8 @@ it("reports staged changes on an unborn branch and keeps the worktree contract i
     const request = { repositoryPath: root, format: "json" } as const;
     const staged = async () => JSON.parse(await reviewRepository({ ...request, scope: "staged" }));
     expect((await staged()).changedFiles).toEqual([]);
+    execFileSync("git", ["-C", root, "add", "--intent-to-add", "local.txt"]);
+    expect((await staged()).changedFiles).toEqual([]);
     writeFileSync(join(root, "new file.txt"), "staged");
     execFileSync("git", ["-C", root, "add", "new file.txt"]);
     const report = await staged();

@@ -25,14 +25,15 @@ export type ReviewRequest = {
   timeoutMs?: number;
 };
 
-export type ReviewResult = (
-  | { schemaVersion: 1 }
-  | { schemaVersion: 2; scope: "staged" }
-) & {
+export type StagedFile = Omit<ChangedFile, "status"> & {
+  status: Exclude<ChangedFile["status"], "untracked" | "unmerged">;
+};
+
+export type ReviewResult = {
   repositoryPath: string;
   baseRef: string;
   baseCommit: string | null;
-  changedFiles: ChangedFile[];
-  validationResults: ValidationResult[];
-  success: boolean;
-};
+} & (
+  | { schemaVersion: 1; changedFiles: ChangedFile[]; validationResults: ValidationResult[]; success: boolean }
+  | { schemaVersion: 2; scope: "staged"; changedFiles: StagedFile[]; validationResults: []; success: true }
+);

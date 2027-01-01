@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { inspectRepository } from "./git.js";
 import { renderReport } from "./report.js";
-import type { ReviewRequest, ReviewResult } from "./types.js";
+import type { ReviewRequest, ReviewResult, StagedFile } from "./types.js";
 import { runValidations } from "./validation.js";
 
 // Validate at the shared boundary as callers need not be TypeScript clients.
@@ -25,7 +25,11 @@ export async function inspectReview(request: ReviewRequest): Promise<ReviewResul
   const input = parsed.data;
   const inspection = inspectRepository(input.repositoryPath, input.baseRef, input.scope);
   if (input.scope === "staged") {
-    return { schemaVersion: 2, scope: "staged", ...inspection, validationResults: [], success: true };
+    const { changedFiles } = inspection;
+    if (!changedFiles.every((file): file is StagedFile => file.status !== "untracked" && file.status !== "unmerged")) {
+      throw new Error("Git returned an unexpected path status during staged inspection.");
+    }
+    return { schemaVersion: 2, scope: "staged", ...inspection, changedFiles, validationResults: [], success: true };
   }
   const validations = await runValidations(
     input.validationCommands ?? [],
